@@ -1,0 +1,61 @@
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: erp-tiline-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_erp_2026
+      MYSQL_DATABASE: erp_tiline_db
+      MYSQL_USER: erp_admin
+      MYSQL_PASSWORD: erp_password_2026
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./backend/src/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./backend/src/db/views.sql:/docker-entrypoint-initdb.d/02-views.sql
+      - ./backend/src/db/seed.sql:/docker-entrypoint-initdb.d/03-seed.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "erp_admin", "-perp_password_2026"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./backend
+    container_name: erp-tiline-api
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      DB_HOST: db
+      DB_USER: erp_admin
+      DB_PASS: erp_password_2026
+      DB_NAME: erp_tiline_db
+      DB_PORT: 3306
+      PORT: 4000
+      NODE_ENV: development
+      SESSION_SECRET: tiline_erp_secret_2026
+    volumes:
+      - ./backend/src:/app/src
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: erp-tiline-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/public:/app/public
+      - ./frontend/vite.config.js:/app/vite.config.js
+    depends_on:
+      - api
+
+volumes:
+  db_data:
