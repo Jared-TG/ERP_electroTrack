@@ -99,6 +99,7 @@ CREATE TABLE IF NOT EXISTS productos_terminados (
     costo_produccion    DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     precio_venta        DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     estado              ENUM('en_produccion', 'disponible', 'vendido') NOT NULL DEFAULT 'en_produccion',
+    notas               TEXT,
     created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

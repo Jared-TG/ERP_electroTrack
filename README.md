@@ -59,6 +59,29 @@ Análisis visual de los datos a través del frontend utilizando la librería `re
 
 ---
 
+## ⚖️ Reglas Operativas del Negocio
+
+El sistema está diseñado para cumplir estrictamente con las siguientes políticas operativas:
+
+1. **Política de Reorden de Inventario:**
+   * **Implementación:** La tabla `componentes` tiene un campo `stock_minimo` que por defecto es 10. Existe una tabla `alertas_reorden` que registra cuándo un componente (como el ESP32-S3 o el SCT-013) cae por debajo de este umbral. Un *trigger* en la base de datos o una tarea programada en el backend evalúa si `stock_actual < stock_minimo` en cada movimiento de salida y automáticamente genera una entrada en `alertas_reorden` con estado `activa`, notificando al departamento de compras.
+
+2. **Método de Costeo Obligatorio (Costo Promedio Ponderado):**
+   * **Implementación:** La tabla `componentes` almacena el `costo_promedio`. Al registrar una entrada en `detalle_orden_compra`, el sistema toma el `precio_unitario` y lo multiplica por el `tipo_cambio` (de USD a MXN) ubicado en la tabla `ordenes_compra` para calcular el `subtotal_mxn`. Luego, el backend recalcula el `costo_promedio` del componente usando la fórmula: `((Stock Anterior * Costo Promedio Anterior) + (Nueva Cantidad * Nuevo Costo en MXN)) / (Stock Anterior + Nueva Cantidad)`. Este costo promedio es el que usa la lista de materiales (`bom`) para calcular el costo de producción final.
+
+3. **Trazabilidad y Vinculación Única:**
+   * **Implementación:** La tabla `productos_terminados` cuenta con la columna `numero_serie` (destinada a la dirección MAC) con restricción `UNIQUE`. El backend, en las rutas de ventas, implementa una validación estricta que bloquea el cambio de `estado` a `vendido` si al hacer un `SELECT numero_serie FROM productos_terminados` el valor resulta nulo o vacío. Esto garantiza que ningún equipo sale del almacén sin estar registrado en el ecosistema.
+
+4. **Políticas de Crédito y Cobranza:**
+   * **Implementación:** La tabla `clientes` clasifica por `tipo` (`residencial` o `comercial`) y define `dias_credito` y `limite_credito`. En el backend, al crear registros en `pedidos_venta`, la lógica valida:
+     * Si el cliente es `residencial`, el campo `forma_pago` forzosamente es `contado` y se valida el cobro inmediato.
+     * Si es `comercial`, se permite `credito_30` (30 días), pero validando que la suma de cuentas por cobrar activas más el nuevo pedido no exceda su `limite_credito` previamente autorizado por finanzas.
+
+5. **Seguridad y Privilegios de Datos:**
+   * **Implementación:** Todo está respaldado por la tabla `roles` y `usuarios_erp`. En el backend (`backend/src/middleware/auth.js` o similar), existe protección de rutas basada en roles. Cualquier petición `PUT`, `POST` o `DELETE` dirigida a costos, precios de venta (`productos_terminados`) o la sección contable, es interceptada. Si el `rol_id` de la sesión activa no pertenece al "Administrador del ERP", la solicitud se rechaza con un error `403 Forbidden`, bloqueando el acceso de escritura al personal técnico o de QA.
+
+---
+
 ## 🚀 Guía de Instalación y Ejecución
 
 El proyecto utiliza Docker Compose, por lo que la configuración inicial es muy sencilla.
