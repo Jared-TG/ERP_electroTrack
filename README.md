@@ -1,0 +1,129 @@
+# ElectroTrack ERP - TI Line Software
+
+ElectroTrack ERP es un sistema integral de Planificación de Recursos Empresariales (ERP) desarrollado por **TI Line Software**, diseñado específicamente para la gestión de la producción, inventario, compras, ventas y contabilidad de dispositivos de hardware (con enfoque en el producto *Nodo Sensor ElectroTrack*).
+
+El sistema está construido con una arquitectura moderna que separa el frontend (React/Vite), el backend (Node.js/Express) y la base de datos (MySQL 8.0), todo orquestado mediante Docker Compose para facilitar su despliegue y desarrollo.
+
+---
+
+## 🏗 Arquitectura del Proyecto
+
+El proyecto está dividido en tres contenedores principales definidos en el archivo `docker-compose.yml`:
+
+1.  **Frontend (`erp-tiline-frontend`)**
+    *   **Tecnologías:** React 19, Vite, React Router DOM, Recharts.
+    *   **Puerto:** `5173`
+    *   **Descripción:** Interfaz de usuario dinámica y responsiva (SPA). Contiene módulos para visualizar dashboards interactivos (usando Recharts) y gestionar todas las entidades del negocio (clientes, proveedores, inventario, producción, contabilidad, compras y ventas).
+
+2.  **Backend (`erp-tiline-api`)**
+    *   **Tecnologías:** Node.js, Express, `mysql2`, `express-session`, `cookie-parser`.
+    *   **Puerto:** `4000`
+    *   **Descripción:** API RESTful que maneja la lógica de negocio, autenticación basada en sesiones, y el acceso a la base de datos. Expone rutas organizadas por dominios (`/auth`, `/proveedores`, `/compras`, `/ventas`, etc.).
+
+3.  **Base de Datos (`erp-tiline-db`)**
+    *   **Tecnologías:** MySQL 8.0.
+    *   **Puerto:** `3307` (mapeado al `3306` interno).
+    *   **Descripción:** Base de datos relacional normalizada en 3FN (Tercera Forma Normal) con 18 tablas interconectadas que garantizan la integridad referencial.
+
+---
+
+## 📦 Módulos Principales (Funcionalidad)
+
+El ERP cubre todo el ciclo de vida de producción y ventas a través de los siguientes módulos integrados:
+
+### 1. Seguridad y Catálogos
+Manejo de usuarios, roles (para control de acceso) y departamentos de la empresa.
+
+### 2. Compras y Proveedores
+*   **Gestión de Proveedores:** Registro de proveedores locales e internacionales, manejo de monedas (MXN/USD).
+*   **Órdenes de Compra:** Creación y seguimiento de órdenes de compra (borrador, confirmada, recibida, cancelada). Relación detallada de componentes adquiridos y sus costos.
+
+### 3. Inventario y Producción
+*   **Componentes:** Catálogo de materias primas con control de stock actual, stock mínimo (alertas de reorden) y costo promedio.
+*   **BOM (Bill of Materials):** Recetas de producción que definen cuántos componentes se necesitan para ensamblar un producto terminado.
+*   **Productos Terminados:** Seguimiento de los productos finales (ej. *Nodo Sensor ElectroTrack*), incluyendo número de serie/MAC, costo de producción y precio de venta.
+*   **Movimientos de Inventario:** Trazabilidad completa de entradas por compras, salidas a producción, entradas de productos terminados, ventas, ajustes y mermas.
+
+### 4. Ventas y Clientes
+*   **Gestión de Clientes:** Perfiles residenciales o comerciales con asignación de límites y días de crédito.
+*   **Pedidos de Venta:** Ciclo de ventas desde la cotización (borrador) hasta la facturación.
+*   **Facturación:** Generación y control de facturas asociadas a pedidos de venta.
+
+### 5. Contabilidad
+*   **Catálogo de Cuentas:** Cuentas contables organizadas por tipo (activo, pasivo, ingreso, gasto, capital).
+*   **Asientos y Movimientos Contables:** Registro de doble partida (debe/haber) para todos los eventos económicos del sistema.
+*   **Cuentas por Cobrar (CxC) y por Pagar (CxP):** Seguimiento de deudas de clientes (derivadas de facturas) y obligaciones con proveedores (derivadas de órdenes de compra).
+
+### 6. Dashboards y Reportes
+Análisis visual de los datos a través del frontend utilizando la librería `recharts`, exportaciones a CSV, y un endpoint de integración para exportar reportes (posiblemente a Power BI según la estructura del backend).
+
+---
+
+## 🚀 Guía de Instalación y Ejecución
+
+El proyecto utiliza Docker Compose, por lo que la configuración inicial es muy sencilla.
+
+### Requisitos Previos
+*   Docker y Docker Compose instalados.
+*   Node.js (si deseas ejecutar los servicios localmente sin Docker).
+
+### Ejecución con Docker Compose (Recomendado)
+
+1.  Abre una terminal en la raíz del proyecto (`c:\ERP-Electrotrack`).
+2.  Construye y levanta los contenedores en segundo plano:
+    ```bash
+    docker compose up -d
+    ```
+    *Nota: En la primera ejecución, la base de datos ejecutará automáticamente los scripts `schema.sql`, `views.sql`, y `seed.sql` ubicados en `backend/src/db/`.*
+
+3.  Verifica que los servicios estén corriendo:
+    ```bash
+    docker compose ps
+    ```
+
+### Accesos
+*   **Frontend (Aplicación Web):** [http://localhost:5173](http://localhost:5173)
+*   **Backend (API Base URL):** [http://localhost:4000](http://localhost:4000)
+*   **Conexión a Base de Datos (Externa):** `localhost:3307` (Usuario: `erp_admin`, Contraseña: `erp_password_2026`)
+
+---
+
+## 📂 Estructura de Directorios
+
+```text
+ERP-Electrotrack/
+├── backend/                  # Servidor API (Node.js/Express)
+│   ├── src/
+│   │   ├── db/               # Configuración de BD, schemas y seeds SQL
+│   │   ├── middleware/       # Middlewares (ej. autenticación)
+│   │   ├── routes/           # Rutas (auth, clientes, ventas, etc.)
+│   │   ├── powerbi_exports/  # Lógica de exportación de datos
+│   │   ├── index.js          # Punto de entrada de la API
+│   │   └── export_csv.js     # Utilidades para exportación
+│   ├── Dockerfile
+│   └── package.json
+├── frontend/                 # Aplicación Web (React/Vite)
+│   ├── public/               # Assets estáticos
+│   ├── src/
+│   │   ├── api/              # Llamadas axios/fetch al backend
+│   │   ├── components/       # Componentes React reutilizables (UI)
+│   │   ├── context/          # Estados globales (ej. AuthContext)
+│   │   ├── pages/            # Vistas principales (Dashboard, Clientes, etc.)
+│   │   ├── App.jsx           # Enrutador principal
+│   │   ├── main.jsx          # Punto de entrada de React
+│   │   └── index.css         # Estilos globales y utilidades
+│   ├── Dockerfile
+│   ├── vite.config.js
+│   └── package.json
+├── erp_tiline_completo.sql   # Respaldo completo de la base de datos
+└── docker-compose.yml        # Orquestación de contenedores
+```
+
+## 🛠️ Tecnologías Empleadas
+
+| Capa | Tecnologías |
+| :--- | :--- |
+| **Frontend** | React 19, Vite, React Router DOM, Recharts |
+| **Backend** | Node.js, Express, MySQL2, Express-Session |
+| **Base de Datos** | MySQL 8.0 |
+| **Infraestructura**| Docker, Docker Compose |
