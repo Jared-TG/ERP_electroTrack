@@ -6,6 +6,7 @@ const navSections = [
     title: 'General',
     links: [
       { to: '/', icon: '📊', label: 'Dashboard' },
+      { to: '/odoo', icon: '🟣', label: 'Dashboard Odoo' },
     ],
   },
   {

@@ -13,6 +13,7 @@ import ComponentesPage from './pages/ComponentesPage';
 import ClientesPage from './pages/ClientesPage';
 import ProductosPage from './pages/ProductosPage';
 import ContabilidadPage from './pages/ContabilidadPage';
+import OdooDashboardPage from './pages/OdooDashboardPage';
 
 function PrivateRoute({ children, allowedRoles }) {
   const { user } = useAuth();
@@ -32,6 +33,7 @@ export default function App() {
       
       <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
         <Route index element={<DashboardPage />} />
+        <Route path="odoo" element={<OdooDashboardPage />} />
         
         <Route path="compras" element={
           <PrivateRoute allowedRoles={['admin', 'compras']}><ComprasPage /></PrivateRoute>

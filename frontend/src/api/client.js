@@ -71,6 +71,7 @@ export const api = {
   // Reportes
   getDashboard: () => request('/reportes/dashboard'),
   getPowerBIData: () => request('/reportes/powerbi-export'),
+  getOdooData: () => request('/reportes/odoo-export'),
   getRotacionInventario: () => request('/reportes/rotacion-inventario'),
   getTasaDesecho: () => request('/reportes/tasa-desecho'),
   getMargenUtilidad: () => request('/reportes/margen-utilidad'),

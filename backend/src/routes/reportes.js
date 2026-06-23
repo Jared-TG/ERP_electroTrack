@@ -63,6 +63,36 @@ router.get('/powerbi-export', async (req, res) => {
   }
 });
 
+// ============================================================
+// RUTAS PARA ODOO (Exportación de datos de integración)
+// ============================================================
+
+router.get('/odoo-export', async (req, res) => {
+  try {
+    // Para fines de integración replicamos las vistas analíticas.
+    // Se pueden ajustar posteriormente según los módulos activos en Odoo.
+    const [rotacion] = await pool.query('SELECT * FROM v_rotacion_inventario');
+    const [desecho] = await pool.query('SELECT * FROM v_tasa_desecho');
+    const [margen] = await pool.query('SELECT * FROM v_margen_utilidad');
+    const [ventas] = await pool.query('SELECT * FROM v_ventas_mensuales');
+    const [cxc] = await pool.query('SELECT * FROM v_cuentas_por_cobrar');
+    const [vinculacion] = await pool.query('SELECT * FROM v_vinculacion_hardware');
+    const [flujo] = await pool.query('SELECT * FROM v_flujo_efectivo');
+
+    res.json({
+      rotacion_inventario: rotacion,
+      tasa_desecho: desecho,
+      margen_utilidad: margen,
+      ventas_mensuales: ventas,
+      cuentas_por_cobrar: cxc,
+      vinculacion_hardware: vinculacion,
+      flujo_efectivo: flujo
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.get('/rotacion-inventario', async (req, res) => {
   try { const [rows] = await pool.query('SELECT * FROM v_rotacion_inventario'); res.json(rows); } 
   catch (err) { res.status(500).json({ error: err.message }); }
