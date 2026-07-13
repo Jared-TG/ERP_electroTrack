@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db/config');
 const { requireAuth } = require('../middleware/auth');
+const odooService = require('../odoo/odooService');
 
 // GET /componentes
 router.get('/', requireAuth, async (req, res) => {
@@ -36,7 +37,22 @@ router.post('/', requireAuth, async (req, res) => {
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [nombre, sku, categoria || 'general', unidad_medida || 'pieza', stock_actual || 0, stock_minimo || 10, costo_promedio || 0]
     );
-    res.status(201).json({ id: result.insertId, message: 'Componente creado' });
+
+    const componenteId = result.insertId;
+
+    // Sincronizar con Odoo
+    try {
+      const odooId = await odooService.createComponente({
+        nombre,
+        sku,
+        costo_promedio
+      });
+      await pool.query('UPDATE componentes SET odoo_id = ? WHERE id = ?', [odooId, componenteId]);
+    } catch (odooErr) {
+      console.error('Error sincronizando componente con Odoo:', odooErr);
+    }
+
+    res.status(201).json({ id: componenteId, message: 'Componente creado y sincronizado' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

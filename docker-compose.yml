@@ -37,6 +37,11 @@ services:
       PORT: 4000
       NODE_ENV: development
       SESSION_SECRET: tiline_erp_secret_2026
+      ODOO_URL: host.docker.internal
+      ODOO_PORT: 8069
+      ODOO_DB: erpElectrotrack
+      ODOO_USERNAME: api@electrotrack.local
+      ODOO_PASSWORD: electro_api_123
     volumes:
       - ./backend/src:/app/src
     depends_on:
