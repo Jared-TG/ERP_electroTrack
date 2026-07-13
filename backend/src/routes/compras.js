@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db/config');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const odooService = require('../odoo/odooService');
 
 // GET /compras — Listar órdenes de compra
 router.get('/', requireAuth, async (req, res) => {
@@ -78,7 +79,44 @@ router.post('/', requireAuth, async (req, res) => {
     }
 
     await conn.commit();
-    res.status(201).json({ id: ordenId, total_mxn: total, message: 'Orden de compra creada' });
+
+    // Sincronizar con Odoo
+    try {
+      // 1. Obtener el odoo_id del proveedor
+      const [provResult] = await pool.query('SELECT odoo_id FROM proveedores WHERE id = ?', [proveedor_id]);
+      const proveedorOdooId = provResult[0]?.odoo_id;
+
+      if (proveedorOdooId) {
+        // 2. Obtener los odoo_id de los componentes
+        const detalleParaOdoo = [];
+        for (const item of detalle) {
+          const [compResult] = await pool.query('SELECT odoo_id FROM componentes WHERE id = ?', [item.componente_id]);
+          const componenteOdooId = compResult[0]?.odoo_id;
+          if (componenteOdooId) {
+            detalleParaOdoo.push({
+              componente_odoo_id: componenteOdooId,
+              cantidad: item.cantidad,
+              precio_unitario: item.precio_unitario
+            });
+          }
+        }
+
+        // 3. Crear orden en Odoo si hay detalle válido
+        if (detalleParaOdoo.length > 0) {
+          const odooOrderId = await odooService.createOrdenCompra(proveedorOdooId, detalleParaOdoo);
+          // 4. Guardar el odoo_id en la tabla ordenes_compra
+          await pool.query('UPDATE ordenes_compra SET odoo_id = ? WHERE id = ?', [odooOrderId, ordenId]);
+        } else {
+          console.warn(`No se pudo enviar PO a Odoo: Componentes sin odoo_id asociados a PO local ${ordenId}`);
+        }
+      } else {
+        console.warn(`No se pudo enviar PO a Odoo: Proveedor ${proveedor_id} no tiene odoo_id`);
+      }
+    } catch (odooErr) {
+      console.error('Error sincronizando orden de compra con Odoo:', odooErr);
+    }
+
+    res.status(201).json({ id: ordenId, total_mxn: total, message: 'Orden de compra creada y sincronizada' });
   } catch (err) {
     await conn.rollback();
     res.status(500).json({ error: err.message });

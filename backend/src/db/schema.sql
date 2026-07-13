@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS proveedores (
     contacto_email  VARCHAR(100),
     contacto_tel    VARCHAR(30),
     activo          BOOLEAN NOT NULL DEFAULT TRUE,
+    odoo_id         INT DEFAULT NULL COMMENT 'ID del partner en Odoo',
     created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -55,6 +56,7 @@ CREATE TABLE IF NOT EXISTS ordenes_compra (
     tipo_cambio     DECIMAL(10,4) DEFAULT 1.0000 COMMENT 'Tipo de cambio USD→MXN, 1.0 si es MXN',
     total_mxn       DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     notas           TEXT,
+    odoo_id         INT DEFAULT NULL COMMENT 'ID de la purchase.order en Odoo',
     created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (proveedor_id) REFERENCES proveedores(id)
 );
@@ -83,6 +85,7 @@ CREATE TABLE IF NOT EXISTS componentes (
     stock_minimo    INT NOT NULL DEFAULT 10,
     costo_promedio  DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     activo          BOOLEAN NOT NULL DEFAULT TRUE,
+    odoo_id         INT DEFAULT NULL COMMENT 'ID del producto en Odoo',
     created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

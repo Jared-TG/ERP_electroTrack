@@ -16,9 +16,9 @@ El proyecto está dividido en tres contenedores principales definidos en el arch
     *   **Descripción:** Interfaz de usuario dinámica y responsiva (SPA). Contiene módulos para visualizar dashboards interactivos (usando Recharts) y gestionar todas las entidades del negocio (clientes, proveedores, inventario, producción, contabilidad, compras y ventas).
 
 2.  **Backend (`erp-tiline-api`)**
-    *   **Tecnologías:** Node.js, Express, `mysql2`, `express-session`, `cookie-parser`.
+    *   **Tecnologías:** Node.js, Express, `mysql2`, `express-session`, `cookie-parser`, Integración Odoo (XML-RPC).
     *   **Puerto:** `4000`
-    *   **Descripción:** API RESTful que maneja la lógica de negocio, autenticación basada en sesiones, y el acceso a la base de datos. Expone rutas organizadas por dominios (`/auth`, `/proveedores`, `/compras`, `/ventas`, etc.).
+    *   **Descripción:** API RESTful que maneja la lógica de negocio, autenticación basada en sesiones, el acceso a la base de datos y la **sincronización automática con Odoo ERP** (creación de proveedores y componentes). Expone rutas organizadas por dominios (`/auth`, `/proveedores`, `/compras`, `/ventas`, etc.).
 
 3.  **Base de Datos (`erp-tiline-db`)**
     *   **Tecnologías:** MySQL 8.0.
@@ -35,11 +35,11 @@ El ERP cubre todo el ciclo de vida de producción y ventas a través de los sigu
 Manejo de usuarios, roles (para control de acceso) y departamentos de la empresa.
 
 ### 2. Compras y Proveedores
-*   **Gestión de Proveedores:** Registro de proveedores locales e internacionales, manejo de monedas (MXN/USD).
+*   **Gestión de Proveedores:** Registro de proveedores locales e internacionales, manejo de monedas (MXN/USD). Incluye **sincronización automática con Odoo ERP** para mantener los catálogos de *partners* actualizados.
 *   **Órdenes de Compra:** Creación y seguimiento de órdenes de compra (borrador, confirmada, recibida, cancelada). Relación detallada de componentes adquiridos y sus costos.
 
 ### 3. Inventario y Producción
-*   **Componentes:** Catálogo de materias primas con control de stock actual, stock mínimo (alertas de reorden) y costo promedio.
+*   **Componentes:** Catálogo de materias primas con control de stock actual, stock mínimo (alertas de reorden) y costo promedio. Los nuevos componentes **se sincronizan automáticamente con el catálogo de productos de Odoo ERP**.
 *   **BOM (Bill of Materials):** Recetas de producción que definen cuántos componentes se necesitan para ensamblar un producto terminado.
 *   **Productos Terminados:** Seguimiento de los productos finales (ej. *Nodo Sensor ElectroTrack*), incluyendo número de serie/MAC, costo de producción y precio de venta.
 *   **Movimientos de Inventario:** Trazabilidad completa de entradas por compras, salidas a producción, entradas de productos terminados, ventas, ajustes y mermas.
@@ -55,7 +55,7 @@ Manejo de usuarios, roles (para control de acceso) y departamentos de la empresa
 *   **Cuentas por Cobrar (CxC) y por Pagar (CxP):** Seguimiento de deudas de clientes (derivadas de facturas) y obligaciones con proveedores (derivadas de órdenes de compra).
 
 ### 6. Dashboards y Reportes
-Análisis visual de los datos a través del frontend utilizando la librería `recharts`, exportaciones a CSV, y un endpoint de integración para exportar reportes (posiblemente a Power BI según la estructura del backend).
+Análisis visual de los datos a través del frontend mediante un **Dashboard Ejecutivo y Analítico** dinámico (usando `recharts`). Incluye endpoints de integración dedicados para la extracción de datos analíticos estructurados hacia **Power BI**, además de exportaciones a CSV.
 
 ---
 
@@ -97,7 +97,7 @@ El proyecto utiliza Docker Compose, por lo que la configuración inicial es muy 
     ```bash
     docker compose up -d
     ```
-    *Nota: En la primera ejecución, la base de datos ejecutará automáticamente los scripts `schema.sql`, `views.sql`, y `seed.sql` ubicados en `backend/src/db/`.*
+    *Nota: El backend requiere conexión a una instancia de Odoo (configurada en el `docker-compose.yml` mediante las variables `ODOO_URL`, `ODOO_DB`, etc.). En la primera ejecución, la base de datos ejecutará automáticamente los scripts `schema.sql`, `views.sql`, y `seed.sql` ubicados en `backend/src/db/`.*
 
 3.  Verifica que los servicios estén corriendo:
     ```bash

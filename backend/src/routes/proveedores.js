@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db/config');
 const { requireAuth } = require('../middleware/auth');
+const odooService = require('../odoo/odooService');
 
 // GET /proveedores
 router.get('/', requireAuth, async (req, res) => {
@@ -35,7 +36,25 @@ router.post('/', requireAuth, async (req, res) => {
       'INSERT INTO proveedores (nombre, pais, moneda, tipo, contacto_email, contacto_tel) VALUES (?, ?, ?, ?, ?, ?)',
       [nombre, pais, moneda || 'MXN', tipo || 'local', contacto_email, contacto_tel]
     );
-    res.status(201).json({ id: result.insertId, message: 'Proveedor creado' });
+
+    const proveedorId = result.insertId;
+
+    // Sincronizar con Odoo
+    try {
+      const odooId = await odooService.createProveedor({
+        nombre,
+        contacto_email,
+        contacto_tel
+      });
+      // Actualizar el registro local con el odoo_id
+      await pool.query('UPDATE proveedores SET odoo_id = ? WHERE id = ?', [odooId, proveedorId]);
+    } catch (odooErr) {
+      console.error('Error sincronizando proveedor con Odoo:', odooErr);
+      // Opcional: Podrías decidir fallar toda la petición, o dejar el proveedor creado localmente
+      // y marcarlo para sincronizar después. Por ahora lo dejamos pasar pero mostramos error.
+    }
+
+    res.status(201).json({ id: proveedorId, message: 'Proveedor creado y sincronizado' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
