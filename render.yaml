@@ -1,0 +1,59 @@
+services:
+  - type: pserv
+    name: erp-tiline-db
+    env: docker
+    dockerfilePath: ./backend/Dockerfile.db
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 10
+    envVars:
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+      - key: MYSQL_DATABASE
+        value: erp_tiline_db
+      - key: MYSQL_USER
+        value: erp_admin
+      - key: MYSQL_PASSWORD
+        generateValue: true
+
+  - type: web
+    name: erp-tiline-api
+    env: docker
+    dockerfilePath: ./backend/Dockerfile.prod
+    envVars:
+      - key: DB_HOST
+        fromService:
+          name: erp-tiline-db
+          type: pserv
+          property: host
+      - key: DB_USER
+        value: erp_admin
+      - key: DB_PASS
+        fromService:
+          name: erp-tiline-db
+          type: pserv
+          property: MYSQL_PASSWORD
+      - key: DB_NAME
+        value: erp_tiline_db
+      - key: PORT
+        value: 4000
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        value: https://erp-tiline-frontend.onrender.com # Ajusta esto a tu URL real
+
+  - type: web
+    name: erp-tiline-frontend
+    env: static
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    rootDir: frontend
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          name: erp-tiline-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
