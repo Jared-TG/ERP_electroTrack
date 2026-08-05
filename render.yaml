@@ -33,7 +33,7 @@ services:
         fromService:
           name: erp-tiline-db
           type: pserv
-          property: MYSQL_PASSWORD
+          envVarKey: MYSQL_PASSWORD
       - key: DB_NAME
         value: erp_tiline_db
       - key: PORT
