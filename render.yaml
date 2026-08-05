@@ -1,41 +1,20 @@
 services:
-  - type: pserv
-    name: erp-tiline-db
-    env: docker
-    dockerfilePath: ./backend/Dockerfile.db
-    disk:
-      name: mysql-data
-      mountPath: /var/lib/mysql
-      sizeGB: 10
-    envVars:
-      - key: MYSQL_ROOT_PASSWORD
-        generateValue: true
-      - key: MYSQL_DATABASE
-        value: erp_tiline_db
-      - key: MYSQL_USER
-        value: erp_admin
-      - key: MYSQL_PASSWORD
-        generateValue: true
-
   - type: web
     name: erp-tiline-api
     env: docker
+    plan: free
     dockerfilePath: ./backend/Dockerfile.prod
     envVars:
       - key: DB_HOST
-        fromService:
-          name: erp-tiline-db
-          type: pserv
-          property: host
+        sync: false
       - key: DB_USER
-        value: erp_admin
+        sync: false
       - key: DB_PASS
-        fromService:
-          name: erp-tiline-db
-          type: pserv
-          envVarKey: MYSQL_PASSWORD
+        sync: false
+      - key: DB_PORT
+        sync: false
       - key: DB_NAME
-        value: erp_tiline_db
+        sync: false
       - key: PORT
         value: 4000
       - key: NODE_ENV
@@ -48,6 +27,7 @@ services:
   - type: web
     name: erp-tiline-frontend
     env: static
+    plan: free
     buildCommand: npm install && npm run build
     staticPublishPath: ./dist
     rootDir: frontend
