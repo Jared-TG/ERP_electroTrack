@@ -56,6 +56,26 @@ app.get('/health', async (req, res) => {
   }
 });
 
+app.get('/force-init', async (req, res) => {
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    let results = [];
+    
+    const files = ['schema.sql', 'views.sql', 'seed.sql'];
+    for (const file of files) {
+      const filePath = path.join(__dirname, 'db', file);
+      const sql = fs.readFileSync(filePath, 'utf8');
+      await pool.query(sql);
+      results.push(`${file} ejecutado con éxito.`);
+    }
+    
+    res.json({ status: 'success', message: 'Base de datos inicializada correctamente', details: results });
+  } catch (err) {
+    res.status(500).json({ status: 'error', error: err.message, code: err.code, stack: err.stack });
+  }
+});
+
 // ========================
 // RUTAS
 // ========================
